@@ -60,6 +60,16 @@ export function createInteractiveHandler(store: ActionStore, _logger?: Logger) {
     }
     if (!action) return unavailable(context, true);
     if (!routeMatches(action, context)) return unavailable(context, false);
+    // Route-check before claiming so a callback from the wrong route cannot burn
+    // a valid action. Records are immutable and tokens are never reused.
+    try {
+      action = await store.claim(token);
+    } catch {
+      await context.respond.reply({ text: "That action could not be accepted right now. Nothing was run." });
+      return { handled: true };
+    }
+    if (!action) return unavailable(context, true);
+    if (!routeMatches(action, context)) return unavailable(context, false);
     return { handled: true, submitText: action.request };
   };
 }

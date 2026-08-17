@@ -95,6 +95,26 @@ export class ActionStore {
     }
   }
 
+  /** Atomically takes a token out of circulation before its request is submitted. */
+  async claim(token: string): Promise<StoredAction | undefined> {
+    if (!TOKEN_PATTERN.test(token)) return undefined;
+    const target = this.pathFor(token);
+    const claimed = `${target}.${process.pid}.${this.#randomBytes(4).toString("hex")}.claimed`;
+    try {
+      await rename(target, claimed);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+      throw error;
+    }
+    try {
+      const parsed: unknown = JSON.parse(await readFile(claimed, "utf8"));
+      if (!isStoredAction(parsed) || parsed.token !== token || parsed.expiresAt <= this.#now()) return undefined;
+      return parsed;
+    } finally {
+      await rm(claimed, { force: true }).catch(() => undefined);
+    }
+  }
+
   async removeMany(tokens: readonly string[]): Promise<void> {
     await Promise.all(tokens.filter((token) => TOKEN_PATTERN.test(token)).map(
       (token) => rm(this.pathFor(token), { force: true }),

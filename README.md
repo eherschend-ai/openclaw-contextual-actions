@@ -7,10 +7,11 @@ A small OpenClaw plugin that lets a model add useful, situation-specific Telegra
 - One optional tool, `contextual_actions_prepare`.
 - Trusted inbound route capture or an immutable configured scheduled binding.
 - 128-bit opaque callback tokens in private local storage.
+- Atomic single-use acceptance so stale or concurrent callback replays cannot repeat reasoning.
 - Typed `MessagePresentation` callback buttons, chunked two per row.
 - One Telegram interactive namespace whose successful result is `{ submitText }`.
 
-OpenClaw still owns delivery, admission, retries, dedupe, reasoning, and post-success button clearing. Domain plugins still own Send, Approve, Cancel, payment, deletion, and every other transaction.
+OpenClaw still owns delivery, admission, reasoning, and post-success button clearing. This plugin owns contextual-token replay rejection. Domain plugins still own Send, Approve, Cancel, payment, deletion, and every other transaction.
 
 ## Install from a local package
 
@@ -19,7 +20,7 @@ npm ci
 npm test
 npm run build
 npm pack
-openclaw plugins install ./openclaw-contextual-actions-0.1.2.tgz
+openclaw plugins install ./openclaw-contextual-actions-0.1.3.tgz
 openclaw plugins inspect openclaw-contextual-actions --runtime --json
 ```
 

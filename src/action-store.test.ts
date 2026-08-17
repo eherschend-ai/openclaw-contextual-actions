@@ -51,4 +51,14 @@ describe("ActionStore", () => {
     await store.removeMany([record.token]);
     expect(await store.lookup(record.token)).toBeUndefined();
   });
+
+  it("allows exactly one concurrent claim of a token", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "contextual-store-"));
+    const store = new ActionStore(root);
+    const record = await store.create({ label: "Inspect", request: "Inspect this.", route: route() });
+    const claims = await Promise.all([store.claim(record.token), store.claim(record.token)]);
+    expect(claims.filter(Boolean)).toHaveLength(1);
+    expect(claims.find(Boolean)).toMatchObject({ request: "Inspect this." });
+    expect(await store.lookup(record.token)).toBeUndefined();
+  });
 });

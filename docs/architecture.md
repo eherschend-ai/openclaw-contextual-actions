@@ -20,7 +20,7 @@ The callback handler validates OpenClaw admission plus account, sender, chat, co
 
 ## Lifecycle correction
 
-OpenClaw 2026.7.1 clears plugin callback buttons only after `submitText` successfully enters and completes normal processing. If admission skips the synthetic turn or processing fails, OpenClaw leaves the button retryable. Tokens therefore remain usable until expiry. A repeated callback can repeat reasoning, but cannot directly repeat a transaction because this namespace has no transaction implementation.
+OpenClaw 2026.7.1 normally clears plugin callback buttons after `submitText` completes, but a client can retain or replay stale callback data. The plugin therefore atomically consumes a route-authorized token before submitting its request. Exactly one tap can enter reasoning; later or concurrent replays fail closed. If downstream reasoning fails after acceptance, the user must request a fresh action.
 
 Delivery handling is explicit:
 

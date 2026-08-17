@@ -14,7 +14,7 @@ The token may be expired, missing, malformed, or bound to another account, sende
 
 ## Action says it could not be checked
 
-Storage lookup failed transiently. The plugin deliberately leaves the control retryable. Repair local state access and retry.
+Storage lookup failed before the action was accepted. The plugin leaves the control retryable. Repair local state access and retry. Once an authorized action is accepted, its token is single-use even if downstream reasoning later fails.
 
 ## Partial delivery
 

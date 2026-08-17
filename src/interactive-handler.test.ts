@@ -39,10 +39,11 @@ describe("contextual callback handler", () => {
     expect(clearButtons).not.toHaveBeenCalled();
   });
 
-  it("keeps a valid token retryable for native skipped/failed processing", async () => {
-    const { handler, base } = await fixture();
+  it("consumes an accepted token and rejects a replay", async () => {
+    const { handler, base, reply } = await fixture();
     expect((await handler(base)).submitText).toBe("Explain why this changed.");
-    expect((await handler(base)).submitText).toBe("Explain why this changed.");
+    expect(await handler(base)).toEqual({ handled: true });
+    expect(reply).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringContaining("Nothing was run") }));
   });
 
   it.each([

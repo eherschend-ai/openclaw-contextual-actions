@@ -7,6 +7,7 @@
 - Expired records are removed lazily during lookup and creation.
 - Normal plugin operation emits no request text, token, message body, or raw route logs.
 - Invalid, missing, expired, unauthorized, or route-mismatched callbacks perform no transaction.
-- Storage lookup failures remain retryable and do not clear the button.
+- Storage lookup failures before acceptance remain retryable and do not clear the button.
+- A route-authorized token is atomically consumed before its request enters reasoning, preventing stale-client and concurrent replay. A downstream failure requires a fresh action.
 
 Anyone who can read the OpenClaw state directory or execute installed plugin code is already inside the local operator trust boundary. Protect that host and its backups accordingly.

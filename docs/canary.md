@@ -9,7 +9,7 @@ No step in this plan has been run against a live Gateway or Telegram.
 5. Send exactly one canary card: `Contextual actions canary <timestamp>. No business action is authorized.` with buttons `Explain canary` -> `Explain what this canary proves and what it does not prove.` and `Show bindings` -> `Describe the account, conversation, topic, and sender checks without revealing their raw values.`
 6. Read back the Telegram message and assert one body, one keyboard, two typed callbacks in one row, and no duplicate raw message.
 7. Tap `Explain canary` once. Assert one normal agent turn receives the exact stored request, the response says no business action ran, and OpenClaw clears the keyboard only after successful processing.
-8. Run a controlled retry variant by causing the synthetic turn to be skipped in the isolated test lane, confirm the button remains, restore processing, tap again, and confirm success plus clearing.
+8. Replay the same callback after success and confirm it returns the unavailable response without submitting the request again. Also issue two concurrent callbacks in the automated store test and confirm exactly one claim succeeds.
 9. Verify no domain tool call, external send other than the canary reply, business-state write, or transaction callback occurred. Verify the token file uses `0600` and contains the expected route binding.
 10. Roll back by restoring the config backup, restarting the Gateway, confirming the plugin/tool/namespace is absent from the live runtime, and removing only the canary plugin install and its canary state after preserving the receipt bundle.
 
