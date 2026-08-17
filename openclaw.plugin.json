@@ -1,0 +1,47 @@
+{
+  "id": "openclaw-contextual-actions",
+  "name": "OpenClaw Contextual Actions",
+  "description": "Route-bound contextual Telegram follow-up actions that re-enter normal reasoning.",
+  "version": "0.1.0",
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "bindings": {
+        "type": "object",
+        "default": {},
+        "additionalProperties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["producer", "route"],
+          "properties": {
+            "producer": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["agentId", "sessionKey"],
+              "properties": {
+                "agentId": { "type": "string", "minLength": 1 },
+                "sessionKey": { "type": "string", "minLength": 1 }
+              }
+            },
+            "route": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["accountId", "conversationId", "authorizedSenderId"],
+              "properties": {
+                "accountId": { "type": "string", "minLength": 1 },
+                "conversationId": { "type": "string", "minLength": 1 },
+                "topicId": { "type": "string", "minLength": 1 },
+                "authorizedSenderId": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "activation": { "onStartup": true },
+  "contracts": { "tools": ["contextual_actions_prepare"] },
+  "toolMetadata": { "contextual_actions_prepare": { "optional": true } },
+  "skills": ["skills/contextual-actions"]
+}

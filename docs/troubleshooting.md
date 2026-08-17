@@ -1,0 +1,21 @@
+# Troubleshooting
+
+## Plugin visible but handler or tool missing
+
+Run `openclaw plugins inspect openclaw-contextual-actions --runtime --json`, confirm the manifest tool contract, then restart the actual Gateway process serving Telegram. Static plugin listing is not a live Gateway probe.
+
+## Tool unavailable
+
+Confirm the optional tool is allowlisted. Inbound use also requires an owner-authenticated Telegram context. Scheduled use requires a valid `routeKey` and an exact configured producer `agentId` plus `sessionKey` match.
+
+## Action says unavailable
+
+The token may be expired, missing, malformed, or bound to another account, sender, chat, or topic. Nothing was run. Create a new card from the correct route.
+
+## Action says it could not be checked
+
+Storage lookup failed transiently. The plugin deliberately leaves the control retryable. Repair local state access and retry.
+
+## Partial delivery
+
+Do not automatically resend. Inspect the native delivery receipt because something may already be visible. Token records remain valid specifically to avoid visible dead controls.

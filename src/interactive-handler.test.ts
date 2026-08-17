@@ -1,0 +1,77 @@
+import { mkdtemp } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { ActionStore } from "./action-store.js";
+import { createInteractiveHandler } from "./interactive-handler.js";
+
+const route = {
+  accountId: "account-a",
+  conversationId: "-100123",
+  topicId: "42",
+  authorizedSenderId: "9001",
+};
+
+async function fixture() {
+  const root = await mkdtemp(path.join(os.tmpdir(), "contextual-handler-"));
+  const store = new ActionStore(root);
+  const record = await store.create({ label: "Explain", request: "Explain why this changed.", route });
+  const reply = vi.fn(async () => undefined);
+  const clearButtons = vi.fn(async () => undefined);
+  const base = {
+    accountId: "account-a",
+    senderId: "9001",
+    conversationId: "-100123:topic:42",
+    parentConversationId: "-100123",
+    threadId: "42",
+    auth: { isAuthorizedSender: true },
+    callback: { payload: `ctxa:${record.token}`, chatId: "-100123" },
+    respond: { reply, clearButtons },
+  };
+  return { store, record, base, reply, clearButtons, handler: createInteractiveHandler(store) };
+}
+
+describe("contextual callback handler", () => {
+  it("returns the stored request through submitText without clearing buttons itself", async () => {
+    const { handler, base, clearButtons } = await fixture();
+    await expect(handler(base)).resolves.toEqual({ handled: true, submitText: "Explain why this changed." });
+    expect(clearButtons).not.toHaveBeenCalled();
+  });
+
+  it("keeps a valid token retryable for native skipped/failed processing", async () => {
+    const { handler, base } = await fixture();
+    expect((await handler(base)).submitText).toBe("Explain why this changed.");
+    expect((await handler(base)).submitText).toBe("Explain why this changed.");
+  });
+
+  it.each([
+    ["unauthorized sender", { auth: { isAuthorizedSender: false } }],
+    ["wrong account", { accountId: "other" }],
+    ["wrong sender", { senderId: "9002" }],
+    ["wrong chat", { conversationId: "-100999:topic:42", callback: { chatId: "-100999" } }],
+    ["wrong topic", { conversationId: "-100123:topic:99", threadId: "99" }],
+  ])("fails closed for %s", async (_name, override) => {
+    const { handler, base, reply } = await fixture();
+    const ctx = { ...base, ...override, callback: { ...base.callback, ...((override as {callback?: object}).callback ?? {}) } };
+    expect(await handler(ctx)).toEqual({ handled: true });
+    expect(reply).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringContaining("Nothing was run") }));
+  });
+
+  it.each(["ctxa:not valid!", "ctxa:missing-token", "other:token"])(
+    "fails closed for missing or malformed payload %s",
+    async (payload) => {
+      const { handler, base, reply } = await fixture();
+      expect(await handler({ ...base, callback: { ...base.callback, payload } })).toEqual({ handled: true });
+      expect(reply).toHaveBeenCalled();
+    },
+  );
+
+  it("does not log requests, tokens, or raw routes", async () => {
+    const { store, base } = await fixture();
+    const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    await createInteractiveHandler(store, logger)(base);
+    expect(JSON.stringify(logger)).not.toContain("Explain why this changed");
+    expect(logger.info).not.toHaveBeenCalled();
+    expect(logger.debug).not.toHaveBeenCalled();
+  });
+});
