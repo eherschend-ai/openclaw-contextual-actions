@@ -15,7 +15,7 @@ git diff --check
 git status --short
 ```
 
-`npm run verify` runs the 35 focused tests, TypeScript validation, `npm pack`, an artifact allowlist, installation into isolated OpenClaw home/state/config paths, and runtime inspection. The verifier removes its temporary state.
+`npm run verify` runs the focused test suite, TypeScript validation, `npm pack`, an artifact allowlist, installation into isolated OpenClaw home/state/config paths, and runtime inspection. The verifier removes its temporary state.
 
 Before publishing, confirm all of these values agree:
 
@@ -31,8 +31,8 @@ After explicit approval, push the already-reviewed commit and tag:
 
 ```bash
 git push origin main
-git tag -a v0.1.3 -m "openclaw-contextual-actions 0.1.3"
-git push origin v0.1.3
+git tag -a v0.1.4 -m "openclaw-contextual-actions 0.1.4"
+git push origin v0.1.4
 ```
 
 Then authenticate to the intended npm account, verify it, and publish exactly the tested package. Create the GitHub release only after npm accepts the package:
@@ -40,7 +40,7 @@ Then authenticate to the intended npm account, verify it, and publish exactly th
 ```bash
 npm whoami
 npm publish --access public
-gh release create v0.1.3 --verify-tag --title "openclaw-contextual-actions 0.1.3" --notes-from-tag
+gh release create v0.1.4 --verify-tag --title "openclaw-contextual-actions 0.1.4" --notes-from-tag
 ```
 
 Do not rebuild or edit between the final verification and publish. npm runs `prepack`; compare the published integrity and file list with a fresh local `npm pack --json` result.
@@ -50,19 +50,19 @@ Do not rebuild or edit between the final verification and publish. npm runs `pre
 Use a new isolated state, not the development checkout or live bot:
 
 ```bash
-npm view openclaw-contextual-actions@0.1.3 version dist.integrity engines peerDependencies repository --json
-openclaw plugins install openclaw-contextual-actions@0.1.3 --pin
+npm view openclaw-contextual-actions@0.1.4 version dist.integrity engines peerDependencies repository --json
+openclaw plugins install openclaw-contextual-actions@0.1.4 --pin
 openclaw plugins inspect openclaw-contextual-actions --runtime --json
 ```
 
-Confirm status `loaded`, version `0.1.3`, one optional `contextual_actions_prepare` tool, no diagnostics, and an installed source under the isolated extensions directory. Then confirm the GitHub release tarball and npm package contain no source tests, state, routes, receipts, local paths, or secrets.
+Confirm status `loaded`, version `0.1.4`, one optional `contextual_actions_prepare` tool, no diagnostics, and an installed source under the isolated extensions directory. Then confirm the GitHub release tarball and npm package contain no source tests, state, routes, receipts, local paths, or secrets.
 
 ## Rollback
 
 If the package has a functional defect, stop recommending it, publish a fixed patch, and deprecate the bad version:
 
 ```bash
-npm deprecate openclaw-contextual-actions@0.1.3 "Use <fixed-version>: <brief reason>"
+npm deprecate openclaw-contextual-actions@0.1.4 "Use <fixed-version>: <brief reason>"
 ```
 
 If sensitive material is published, rotate the affected credential or route first, contact npm support as needed, and follow npm's unpublish policy. Deleting a GitHub release or npm version does not remove bytes already downloaded. Prefer a corrective release and permanent public advisory unless legal or secret exposure requires removal.

@@ -1,10 +1,12 @@
 import crypto from "node:crypto";
-import { chmod, mkdir, open, readFile, readdir, rename, rm } from "node:fs/promises";
+import { chmod, mkdir, open, readFile, readdir, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import type { ContextualActionInput, StoredAction, TrustedRoute } from "./contracts.js";
 
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/u;
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
+const TRANSIENT_PATTERN = /^[A-Za-z0-9_-]{22}\.json\.\d+\.[a-f0-9]{8}\.(?:tmp|claimed)$/u;
+const TRANSIENT_SAFETY_FLOOR_MS = 60 * 1000;
 type StoreOptions = { ttlMs?: number; now?: () => number; randomBytes?: (size: number) => Buffer };
 type CreateInput = ContextualActionInput & { route: TrustedRoute };
 
@@ -131,7 +133,29 @@ export class ActionStore {
     }
   }
 
+  async #cleanupStaleTransients(): Promise<void> {
+    let entries: string[];
+    try {
+      entries = await readdir(this.directory);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+      throw error;
+    }
+    const cutoff = this.#now() - Math.max(this.#ttlMs, TRANSIENT_SAFETY_FLOOR_MS);
+    for (const entry of entries) {
+      if (!TRANSIENT_PATTERN.test(entry)) continue;
+      const target = path.join(this.directory, entry);
+      try {
+        const details = await stat(target);
+        if (details.isFile() && details.mtimeMs <= cutoff) await rm(target, { force: true });
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      }
+    }
+  }
+
   async cleanupExpired(): Promise<void> {
     for (const token of await this.listTokens()) await this.lookup(token);
+    await this.#cleanupStaleTransients();
   }
 }

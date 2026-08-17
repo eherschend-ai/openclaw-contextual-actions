@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, stat, utimes } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readFile, stat, symlink, utimes, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -60,5 +60,45 @@ describe("ActionStore", () => {
     expect(claims.filter(Boolean)).toHaveLength(1);
     expect(claims.find(Boolean)).toMatchObject({ request: "Inspect this." });
     expect(await store.lookup(record.token)).toBeUndefined();
+  });
+
+  it("lazily removes stale crash-orphaned transients while preserving recent and unknown files", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "contextual-store-"));
+    const now = 10_000_000;
+    const store = new ActionStore(root, { ttlMs: 10, now: () => now });
+    const validRecord = await store.create({ label: "Inspect", request: "Keep this.", route: route() });
+    await mkdir(store.directory, { recursive: true });
+    const token = "AAAAAAAAAAAAAAAAAAAAAA";
+    const staleTemporary = path.join(store.directory, `${token}.json.123.deadbeef.tmp`);
+    const staleClaimed = path.join(store.directory, `${token}.json.123.deadbeef.claimed`);
+    const recentTemporary = path.join(store.directory, `${token}.json.456.cafebabe.tmp`);
+    const recentClaimed = path.join(store.directory, `${token}.json.456.cafebabe.claimed`);
+    const unknown = path.join(store.directory, "unrelated.tmp");
+    for (const file of [staleTemporary, staleClaimed, recentTemporary, recentClaimed, unknown]) {
+      await writeFile(file, "orphan", "utf8");
+    }
+    await utimes(staleTemporary, new Date(now - 2 * 60 * 60 * 1000), new Date(now - 2 * 60 * 60 * 1000));
+    await utimes(staleClaimed, new Date(now - 2 * 60 * 60 * 1000), new Date(now - 2 * 60 * 60 * 1000));
+
+    await store.cleanupExpired();
+
+    await expect(stat(staleTemporary)).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(stat(staleClaimed)).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(stat(recentTemporary)).resolves.toBeDefined();
+    await expect(stat(recentClaimed)).resolves.toBeDefined();
+    await expect(stat(unknown)).resolves.toBeDefined();
+    await expect(store.lookup(validRecord.token)).resolves.toMatchObject({ request: "Keep this." });
+  });
+
+  it("tolerates a transient disappearing before its metadata is read", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "contextual-store-"));
+    const store = new ActionStore(root, { ttlMs: 10, now: () => 10_000_000 });
+    await mkdir(store.directory, { recursive: true });
+    const token = "AAAAAAAAAAAAAAAAAAAAAA";
+    const transient = path.join(store.directory, `${token}.json.123.deadbeef.tmp`);
+    await symlink(path.join(root, "already-disappeared"), transient);
+
+    await expect(Promise.all([store.cleanupExpired(), store.cleanupExpired()])).resolves.toHaveLength(2);
+    expect((await lstat(transient)).isSymbolicLink()).toBe(true);
   });
 });

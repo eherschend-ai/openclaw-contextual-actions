@@ -5,6 +5,7 @@
 - The record directory is forced to mode `0700`. Each record is written through a unique temporary file at `0600`, synced, chmodded, and atomically renamed.
 - Records contain the request, label, expiry, and minimum account/conversation/topic/sender binding. They persist across Gateway restart and expire after 24 hours.
 - Expired records are removed lazily during lookup and creation.
+- Interrupted writes or claims can leave store-owned `.tmp` or `.claimed` transient files; stale transient files are aged out lazily when later actions are prepared.
 - Normal plugin operation emits no request text, token, message body, or raw route logs.
 - Invalid, missing, expired, unauthorized, or route-mismatched callbacks perform no transaction.
 - Storage lookup failures before acceptance remain retryable and do not clear the button.

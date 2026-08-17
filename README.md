@@ -20,7 +20,7 @@ OpenClaw still owns delivery, admission, reasoning, and post-success button clea
 After publication:
 
 ```bash
-openclaw plugins install openclaw-contextual-actions@0.1.3 --pin
+openclaw plugins install openclaw-contextual-actions@0.1.4 --pin
 ```
 
 From this checkout:
@@ -30,7 +30,7 @@ npm ci
 npm test
 npm run build
 npm pack
-openclaw plugins install ./openclaw-contextual-actions-0.1.3.tgz
+openclaw plugins install ./openclaw-contextual-actions-0.1.4.tgz
 openclaw plugins inspect openclaw-contextual-actions --runtime --json
 ```
 
@@ -38,6 +38,6 @@ Restart the Gateway that serves Telegram after installing or changing the plugin
 
 Every accepted action is single-use. If reasoning fails after a tap is accepted, create a fresh action rather than replaying the old callback.
 
-The npm package and formal `v0.1.3` release have not yet been published.
+The npm package and formal `v0.1.4` release have not yet been published.
 
 See [setup](docs/setup.md), [architecture](docs/architecture.md), [producer integration](docs/producer-integration.md), [security and privacy](docs/security-privacy.md), [compatibility](docs/compatibility.md), [troubleshooting](docs/troubleshooting.md), and [releasing](docs/releasing.md).
