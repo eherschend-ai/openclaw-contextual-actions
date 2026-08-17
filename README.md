@@ -1,6 +1,8 @@
 # OpenClaw Contextual Actions
 
-A small OpenClaw plugin that lets a model add useful, situation-specific Telegram buttons to a complete message. A tap submits the stored natural-language request through OpenClaw's normal inbound reasoning path. The plugin never performs a business transaction.
+A small community OpenClaw plugin that lets a model add useful, situation-specific Telegram buttons to a complete message. Buttons shorten the next turn and make useful follow-ups visible. A tap submits the stored natural-language request through OpenClaw's normal reasoning path; it is a new user request, not an approval. The plugin never performs a business transaction.
+
+For example, after explaining a deployment failure, the model could offer **Show the failing check**, **Draft a fix**, and **Explain the risk**. Those labels and requests come from that situation. There is no global action catalog, and zero actions is valid when there is no honest useful next step.
 
 ## What it owns
 
@@ -13,7 +15,15 @@ A small OpenClaw plugin that lets a model add useful, situation-specific Telegra
 
 OpenClaw still owns delivery, admission, reasoning, and post-success button clearing. This plugin owns contextual-token replay rejection. Domain plugins still own Send, Approve, Cancel, payment, deletion, and every other transaction.
 
-## Install from a local package
+## Install
+
+After publication:
+
+```bash
+openclaw plugins install openclaw-contextual-actions@0.1.3 --pin
+```
+
+From this checkout:
 
 ```bash
 npm ci
@@ -26,6 +36,8 @@ openclaw plugins inspect openclaw-contextual-actions --runtime --json
 
 Restart the Gateway that serves Telegram after installing or changing the plugin. The tool is optional, so allowlist `contextual_actions_prepare` for the intended agent/tool policy.
 
-No package or repository has been published by this project.
+Every accepted action is single-use. If reasoning fails after a tap is accepted, create a fresh action rather than replaying the old callback.
 
-See [setup](docs/setup.md), [architecture](docs/architecture.md), [producer integration](docs/producer-integration.md), [security and privacy](docs/security-privacy.md), [compatibility](docs/compatibility.md), and [troubleshooting](docs/troubleshooting.md).
+This release candidate has not been published to GitHub or npm.
+
+See [setup](docs/setup.md), [architecture](docs/architecture.md), [producer integration](docs/producer-integration.md), [security and privacy](docs/security-privacy.md), [compatibility](docs/compatibility.md), [troubleshooting](docs/troubleshooting.md), and [releasing](docs/releasing.md).

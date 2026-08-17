@@ -6,7 +6,7 @@ Run `openclaw plugins inspect openclaw-contextual-actions --runtime --json`, con
 
 ## Tool unavailable
 
-Confirm the optional tool is allowlisted. Inbound use also requires an owner-authenticated Telegram context. Scheduled use requires a valid `routeKey` and an exact configured producer `agentId` plus `sessionKey` match.
+Confirm the optional tool is allowlisted. Inbound use also requires an owner-authenticated Telegram context. Scheduled use requires a valid `routeKey`, the configured producer `agentId` and `cronJobId`, and OpenClaw's matching per-run session identity.
 
 ## Action says unavailable
 

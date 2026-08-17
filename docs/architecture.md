@@ -12,11 +12,11 @@ The plugin uses `definePluginEntry` because it registers both a tool factory and
 }
 ```
 
-For an owner-authenticated inbound Telegram turn, route, account, topic, and sender come only from the host's trusted tool context. For a scheduled turn, `routeKey` selects a configured binding and the current `agentId` plus exact `sessionKey` must match its immutable producer binding. The model cannot submit routing identifiers.
+For an owner-authenticated inbound Telegram turn, route, account, topic, and sender come only from the host's trusted tool context. For a scheduled turn, `routeKey` selects a configured binding and the current `agentId`, configured `cronJobId`, and per-run session identity must match its immutable producer binding. The model cannot submit routing identifiers.
 
 The tool writes one record per action, creates canonical typed callback blocks, and passes exactly one payload containing both text and presentation to `sendDurableMessageBatch`. There is no second renderer or Telegram transport.
 
-The callback handler validates OpenClaw admission plus account, sender, chat, conversation, and topic. It returns only the stored request as `submitText`. It does not delete the token on lookup or clear successful buttons itself.
+The callback handler validates OpenClaw admission plus account, sender, chat, conversation, and topic. It atomically claims the record and returns only the stored request as `submitText`. It does not clear successful buttons itself.
 
 ## Lifecycle correction
 

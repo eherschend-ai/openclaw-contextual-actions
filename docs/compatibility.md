@@ -10,4 +10,6 @@ The package uses public focused SDK subpaths:
 - `openclaw/plugin-sdk/core`
 - `openclaw/plugin-sdk/channel-outbound`
 
-The package requires Node `>=22.22.3`. The implemented and packaged matrix currently proves OpenClaw 2026.7.1 only; later stable releases remain a future CI/test obligation, not a current claim.
+The package follows OpenClaw's Node range: `>=22.22.3 <23 || >=24.15.0 <25 || >=25.9.0`.
+
+Release verification installs the packed tarball into an isolated OpenClaw state and loads its runtime contract. CI runs that proof against the floor (`2026.7.1`) and the current npm `latest`; compatibility beyond those tested points is not implied.
