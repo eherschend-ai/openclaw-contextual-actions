@@ -19,7 +19,7 @@ npm ci
 npm test
 npm run build
 npm pack
-openclaw plugins install npm-pack:./openclaw-contextual-actions-0.1.0.tgz
+openclaw plugins install ./openclaw-contextual-actions-0.1.1.tgz
 openclaw plugins inspect openclaw-contextual-actions --runtime --json
 ```
 
