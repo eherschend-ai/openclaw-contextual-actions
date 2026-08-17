@@ -42,6 +42,21 @@ describe("contextual_actions_prepare", () => {
     expect(result.details).toMatchObject({ ok: true, deliveryStatus: "sent", actionCount: 1 });
   });
 
+  it("keeps context out of delivery, presentation, callbacks, and tool results", async () => {
+    const { tool, send } = await makeTool("sent");
+    const context = { payloadHash: "secret-hash", shortId: 4182 };
+    const result = await tool.execute("call-1", {
+      message: "The exact email is ready.",
+      actions: [{ label: "Send", request: "Send this exact email.", context }],
+    });
+    const deliveryAndResult = JSON.stringify({ sent: send.mock.calls, result });
+    expect(deliveryAndResult).not.toContain("secret-hash");
+    expect(deliveryAndResult).not.toContain("4182");
+    expect(deliveryAndResult).not.toContain("payloadHash");
+    expect(deliveryAndResult).not.toContain("Send this exact email.");
+    expect(result.details).toEqual({ ok: true, deliveryStatus: "sent", actionCount: 1 });
+  });
+
   it.each(["failed", "suppressed"] as const)("removes tokens after %s delivery", async (status) => {
     const { tool, store } = await makeTool(status);
     const result = await tool.execute("call-1", input);

@@ -12,10 +12,15 @@ const route = {
   authorizedSenderId: "9001",
 };
 
-async function fixture() {
+async function fixture(context?: Record<string, string | number | boolean | null>) {
   const root = await mkdtemp(path.join(os.tmpdir(), "contextual-handler-"));
   const store = new ActionStore(root);
-  const record = await store.create({ label: "Explain", request: "Explain why this changed.", route });
+  const record = await store.create({
+    label: "Explain",
+    request: "Explain why this changed.",
+    ...(context ? { context } : {}),
+    route,
+  });
   const reply = vi.fn(async () => undefined);
   const clearButtons = vi.fn(async () => undefined);
   const base = {
@@ -39,6 +44,15 @@ describe("contextual callback handler", () => {
     expect(clearButtons).not.toHaveBeenCalled();
   });
 
+  it("submits deterministic compact V1 reasoning input when context exists", async () => {
+    const { handler, base } = await fixture({ zulu: null, approved: true, alpha: "approval-123" });
+    await expect(handler(base)).resolves.toEqual({
+      handled: true,
+      submitText: "OPENCLAW_CONTEXTUAL_ACTION_V1\n"
+        + '{"request":"Explain why this changed.","context":{"alpha":"approval-123","approved":true,"zulu":null}}',
+    });
+  });
+
   it("consumes an accepted token and rejects a replay", async () => {
     const { handler, base, reply } = await fixture();
     expect((await handler(base)).submitText).toBe("Explain why this changed.");
@@ -59,6 +73,17 @@ describe("contextual callback handler", () => {
     expect(reply).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringContaining("Nothing was run") }));
   });
 
+  it("does not consume a context action on a wrong route", async () => {
+    const { handler, base } = await fixture({ approval: "exact-123" });
+    await expect(handler({ ...base, senderId: "9002" })).resolves.toEqual({ handled: true });
+    await expect(handler(base)).resolves.toEqual({
+      handled: true,
+      submitText: "OPENCLAW_CONTEXTUAL_ACTION_V1\n"
+        + '{"request":"Explain why this changed.","context":{"approval":"exact-123"}}',
+    });
+    await expect(handler(base)).resolves.toEqual({ handled: true });
+  });
+
   it.each(["not valid!", "missing-token", "other:token"])(
     "fails closed for missing or malformed payload %s",
     async (payload) => {
@@ -69,10 +94,11 @@ describe("contextual callback handler", () => {
   );
 
   it("does not log requests, tokens, or raw routes", async () => {
-    const { store, base } = await fixture();
+    const { store, base } = await fixture({ privateLocator: "approval-123" });
     const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
     await createInteractiveHandler(store, logger)(base);
     expect(JSON.stringify(logger)).not.toContain("Explain why this changed");
+    expect(JSON.stringify(logger)).not.toContain("approval-123");
     expect(logger.info).not.toHaveBeenCalled();
     expect(logger.debug).not.toHaveBeenCalled();
   });

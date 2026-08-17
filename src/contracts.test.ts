@@ -20,6 +20,61 @@ describe("contextual action contracts", () => {
     });
   });
 
+  it("accepts flat scalar context and sorts its keys deterministically", () => {
+    const input = normalizePrepareInput({
+      message: "The comparison is ready.",
+      actions: [{
+        label: "Send it",
+        request: "Send this exact email.",
+        context: { zulu: null, count: 2, approved: true, alpha: "approval-123" },
+      }],
+    });
+    expect(input.actions[0]).toEqual({
+      label: "Send it",
+      request: "Send this exact email.",
+      context: { alpha: "approval-123", approved: true, count: 2, zulu: null },
+    });
+    expect(Object.keys(input.actions[0]?.context ?? {})).toEqual([
+      "alpha",
+      "approved",
+      "count",
+      "zulu",
+    ]);
+  });
+
+  it("preserves special JSON object keys as ordinary context data", () => {
+    const context = JSON.parse('{"__proto__":"record-value","constructor":"type-value"}');
+    const input = normalizePrepareInput({
+      message: "Ready.",
+      actions: [{ label: "Inspect", request: "Inspect it.", context }],
+    });
+    expect(Object.keys(input.actions[0]?.context ?? {})).toEqual(["__proto__", "constructor"]);
+    expect(input.actions[0]?.context?.["__proto__"]).toBe("record-value");
+  });
+
+  it.each([
+    ["nested object", { nested: { value: "no" } }],
+    ["nested array", { nested: ["no"] }],
+    ["nonfinite NaN", { number: Number.NaN }],
+    ["nonfinite Infinity", { number: Number.POSITIVE_INFINITY }],
+  ])("rejects %s context", (_name, context) => {
+    expect(() => normalizePrepareInput({
+      message: "Ready.",
+      actions: [{ label: "Inspect", request: "Inspect it.", context }],
+    })).toThrow(/context/u);
+  });
+
+  it("rejects contextual reasoning input larger than 8 KiB in UTF-8", () => {
+    expect(() => normalizePrepareInput({
+      message: "Ready.",
+      actions: [{
+        label: "Inspect",
+        request: "Inspect it.",
+        context: { exact: "🧱".repeat(3_000) },
+      }],
+    })).toThrow("contextual reasoning input exceeds 8192 UTF-8 bytes");
+  });
+
   it("allows zero actions with a complete standalone message", () => {
     expect(normalizePrepareInput({ message: "No honest follow-up is useful.", actions: [] }).actions)
       .toEqual([]);

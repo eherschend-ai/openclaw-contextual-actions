@@ -44,6 +44,41 @@ describe("ActionStore", () => {
     await expect(stat(second.pathFor(record.token))).rejects.toMatchObject({ code: "ENOENT" });
   });
 
+  it("persists optional context across restart and returns it from a single claim", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "contextual-store-"));
+    const first = new ActionStore(root);
+    const record = await first.create({
+      label: "Send",
+      request: "Send this exact email.",
+      context: { payloadHash: "abc123", shortId: 4182 },
+      route: route(),
+    });
+    const second = new ActionStore(root);
+    await expect(second.lookup(record.token)).resolves.toMatchObject({
+      context: { payloadHash: "abc123", shortId: 4182 },
+    });
+    await expect(second.claim(record.token)).resolves.toMatchObject({
+      context: { payloadHash: "abc123", shortId: 4182 },
+    });
+    await expect(first.claim(record.token)).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ["nested context", { nested: { value: "no" } }],
+    ["nonfinite context", { number: Number.NaN }],
+    ["oversized context", { exact: "🧱".repeat(3_000) }],
+  ])("rejects %s before writing a record", async (_name, context) => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "contextual-store-"));
+    const store = new ActionStore(root);
+    await expect(store.create({
+      label: "Inspect",
+      request: "Inspect it.",
+      context,
+      route: route(),
+    } as never)).rejects.toThrow();
+    await expect(store.listTokens()).resolves.toEqual([]);
+  });
+
   it("removes a prepared record after unsuccessful delivery", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "contextual-store-"));
     const store = new ActionStore(root);

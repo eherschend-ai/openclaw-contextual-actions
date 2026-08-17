@@ -1,7 +1,13 @@
 import crypto from "node:crypto";
 import { chmod, mkdir, open, readFile, readdir, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
-import type { ContextualActionInput, StoredAction, TrustedRoute } from "./contracts.js";
+import {
+  contextualReasoningInput,
+  normalizeContextualActionContext,
+  type ContextualActionInput,
+  type StoredAction,
+  type TrustedRoute,
+} from "./contracts.js";
 
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/u;
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
@@ -18,9 +24,27 @@ function isStoredAction(value: unknown): value is StoredAction {
     && typeof record.request === "string" && Boolean(record.request)
     && typeof record.createdAt === "number" && Number.isFinite(record.createdAt)
     && typeof record.expiresAt === "number" && Number.isFinite(record.expiresAt)
+    && (record.context === undefined || storedContextIsValid(record.request, record.context))
     && Boolean(record.route) && typeof record.route?.accountId === "string"
     && typeof record.route?.conversationId === "string"
     && typeof record.route?.authorizedSenderId === "string";
+}
+
+function storedContextIsValid(request: string | undefined, context: unknown): boolean {
+  if (typeof request !== "string" || !context || typeof context !== "object" || Array.isArray(context)) {
+    return false;
+  }
+  const entries = Object.entries(context);
+  if (entries.some(([, value]) => value !== null
+    && typeof value !== "string"
+    && typeof value !== "boolean"
+    && !(typeof value === "number" && Number.isFinite(value)))) return false;
+  try {
+    contextualReasoningInput(request, context as ContextualActionInput["context"] & object);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export class ActionStore {
@@ -47,6 +71,10 @@ export class ActionStore {
   }
 
   async create(input: CreateInput): Promise<StoredAction> {
+    const context = input.context === undefined
+      ? undefined
+      : normalizeContextualActionContext(input.context);
+    if (context !== undefined) contextualReasoningInput(input.request, context);
     await this.#ensureDirectory();
     await this.cleanupExpired();
     for (let attempt = 0; attempt < 4; attempt += 1) {
@@ -56,6 +84,7 @@ export class ActionStore {
         token,
         label: input.label,
         request: input.request,
+        ...(context === undefined ? {} : { context }),
         createdAt,
         expiresAt: createdAt + this.#ttlMs,
         route: { ...input.route },

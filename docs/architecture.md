@@ -7,16 +7,22 @@ The plugin uses `definePluginEntry` because it registers both a tool factory and
 ```json
 {
   "message": "A complete standalone message.",
-  "actions": [{ "label": "Human label", "request": "Natural-language follow-up." }],
+  "actions": [{
+    "label": "Human label",
+    "request": "Natural-language follow-up.",
+    "context": { "recordId": "stable-locator", "revision": 3 }
+  }],
   "routeKey": "scheduled-only-optional-key"
 }
 ```
 
 For an owner-authenticated inbound Telegram turn, route, account, topic, and sender come only from the host's trusted tool context. For a scheduled turn, `routeKey` selects a configured binding and the current `agentId`, configured `cronJobId`, and per-run session identity must match its immutable producer binding. The model cannot submit routing identifiers.
 
-The tool writes one record per action, creates canonical typed callback blocks, and passes exactly one payload containing both text and presentation to `sendDurableMessageBatch`. There is no second renderer or Telegram transport.
+`context` is optional. It is one flat object whose values are strings, finite numbers, booleans, or null. Keys are sorted deterministically and the complete contextual reasoning input is capped at 8 KiB of UTF-8. Nested structures and non-finite numbers are rejected.
 
-The callback handler validates OpenClaw admission plus account, sender, chat, conversation, and topic. It atomically claims the record and returns only the stored request as `submitText`. It does not clear successful buttons itself.
+The tool writes one record per action, including optional context on that existing record, creates canonical typed callback blocks, and passes exactly one payload containing both text and presentation to `sendDurableMessageBatch`. Context never enters that Telegram payload. There is no second renderer or Telegram transport.
+
+The callback handler validates OpenClaw admission plus account, sender, chat, conversation, and topic. It atomically claims the record. A context-free record returns the exact stored request as `submitText`. A contextual record returns `OPENCLAW_CONTEXTUAL_ACTION_V1`, a newline, and compact deterministic JSON containing only `request` and `context`. It does not clear successful buttons itself.
 
 ## Lifecycle correction
 

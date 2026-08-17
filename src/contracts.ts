@@ -1,7 +1,14 @@
 export const CALLBACK_PREFIX = "ctxa:";
 export const CALLBACK_DATA_MAX_BYTES = 64;
+const CONTEXTUAL_REASONING_PREFIX = "OPENCLAW_CONTEXTUAL_ACTION_V1\n";
+const CONTEXTUAL_REASONING_INPUT_MAX_BYTES = 8 * 1024;
 
-export type ContextualActionInput = { label: string; request: string };
+export type ContextualActionContext = Record<string, string | number | boolean | null>;
+export type ContextualActionInput = {
+  label: string;
+  request: string;
+  context?: ContextualActionContext;
+};
 export type PrepareInput = { message: string; actions: ContextualActionInput[]; routeKey?: string };
 export type TrustedRoute = {
   accountId: string;
@@ -37,6 +44,40 @@ function boundedString(value: unknown, field: string, maximum: number): string {
   return normalized;
 }
 
+export function normalizeContextualActionContext(
+  value: unknown,
+  field = "context",
+): ContextualActionContext {
+  const context = object(value);
+  if (!context) throw new Error(`${field} must be a flat object`);
+  const entries: Array<[string, string | number | boolean | null]> = [];
+  for (const key of Object.keys(context).sort()) {
+    const entry = context[key];
+    if (entry === null || typeof entry === "string" || typeof entry === "boolean") {
+      entries.push([key, entry]);
+      continue;
+    }
+    if (typeof entry === "number" && Number.isFinite(entry)) {
+      entries.push([key, entry]);
+      continue;
+    }
+    throw new Error(`${field}.${key} must be a string, finite number, boolean, or null`);
+  }
+  return Object.fromEntries(entries);
+}
+
+export function contextualReasoningInput(
+  request: string,
+  context: ContextualActionContext,
+): string {
+  const deterministicContext = normalizeContextualActionContext(context);
+  const input = `${CONTEXTUAL_REASONING_PREFIX}${JSON.stringify({ request, context: deterministicContext })}`;
+  if (Buffer.byteLength(input, "utf8") > CONTEXTUAL_REASONING_INPUT_MAX_BYTES) {
+    throw new Error(`contextual reasoning input exceeds ${CONTEXTUAL_REASONING_INPUT_MAX_BYTES} UTF-8 bytes`);
+  }
+  return input;
+}
+
 export function normalizePrepareInput(value: unknown): PrepareInput {
   const input = object(value);
   if (!input) throw new Error("input must be an object");
@@ -49,14 +90,18 @@ export function normalizePrepareInput(value: unknown): PrepareInput {
   const actions = input.actions.map((rawAction, index): ContextualActionInput => {
     const action = object(rawAction);
     if (!action) throw new Error(`actions[${index}] must be an object`);
-    const actionAllowed = new Set(["label", "request"]);
+    const actionAllowed = new Set(["label", "request", "context"]);
     const actionUnsupported = Object.keys(action).find((key) => !actionAllowed.has(key));
     if (actionUnsupported) throw new Error(`unsupported action field: ${actionUnsupported}`);
     const label = boundedString(action.label, `actions[${index}].label`, 64);
     const labelKey = label.toLocaleLowerCase("en-US");
     if (seenLabels.has(labelKey)) throw new Error(`duplicate action label: ${label}`);
     seenLabels.add(labelKey);
-    return { label, request: boundedString(action.request, `actions[${index}].request`, 1200) };
+    const request = boundedString(action.request, `actions[${index}].request`, 1200);
+    if (action.context === undefined) return { label, request };
+    const context = normalizeContextualActionContext(action.context, `actions[${index}].context`);
+    contextualReasoningInput(request, context);
+    return { label, request, context };
   });
   const routeKey = input.routeKey === undefined ? undefined : boundedString(input.routeKey, "routeKey", 64);
   return { message, actions, ...(routeKey ? { routeKey } : {}) };
