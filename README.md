@@ -38,6 +38,6 @@ Restart the Gateway that serves Telegram after installing or changing the plugin
 
 Every accepted action is single-use. If reasoning fails after a tap is accepted, create a fresh action rather than replaying the old callback.
 
-This release candidate has not been published to GitHub or npm.
+The npm package and formal `v0.1.3` release have not yet been published.
 
 See [setup](docs/setup.md), [architecture](docs/architecture.md), [producer integration](docs/producer-integration.md), [security and privacy](docs/security-privacy.md), [compatibility](docs/compatibility.md), [troubleshooting](docs/troubleshooting.md), and [releasing](docs/releasing.md).

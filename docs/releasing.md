@@ -1,6 +1,6 @@
 # Releasing
 
-Publication is a separate approval gate. The steps below have not been run.
+Publishing an npm package, Git tag, or GitHub Release is a separate maintainer approval gate.
 
 ## Release-candidate proof
 
@@ -27,10 +27,10 @@ Before publishing, confirm all of these values agree:
 
 ## First public release
 
-After explicit approval, create the repository and push the already-reviewed commit and tag:
+After explicit approval, push the already-reviewed commit and tag:
 
 ```bash
-gh repo create eherschend-ai/openclaw-contextual-actions --public --source=. --remote=origin --push
+git push origin main
 git tag -a v0.1.3 -m "openclaw-contextual-actions 0.1.3"
 git push origin v0.1.3
 ```
