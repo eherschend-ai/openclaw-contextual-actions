@@ -1,5 +1,5 @@
 import type { ActionStore } from "./action-store.js";
-import { CALLBACK_PREFIX, type StoredAction } from "./contracts.js";
+import type { StoredAction } from "./contracts.js";
 
 type InteractiveContext = {
   accountId?: string;
@@ -22,9 +22,7 @@ function normalized(value: unknown): string | undefined {
 }
 
 function tokenFromPayload(payload: string): string | undefined {
-  if (!payload.startsWith(CALLBACK_PREFIX)) return undefined;
-  const token = payload.slice(CALLBACK_PREFIX.length);
-  return /^[A-Za-z0-9_-]{22}$/u.test(token) ? token : undefined;
+  return /^[A-Za-z0-9_-]{22}$/u.test(payload) ? payload : undefined;
 }
 
 function routeMatches(action: StoredAction, context: InteractiveContext): boolean {

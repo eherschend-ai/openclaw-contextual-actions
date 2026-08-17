@@ -25,7 +25,8 @@ async function fixture() {
     parentConversationId: "-100123",
     threadId: "42",
     auth: { isAuthorizedSender: true },
-    callback: { payload: `ctxa:${record.token}`, chatId: "-100123" },
+    // OpenClaw dispatches only the namespace suffix to the matched handler.
+    callback: { payload: record.token, chatId: "-100123" },
     respond: { reply, clearButtons },
   };
   return { store, record, base, reply, clearButtons, handler: createInteractiveHandler(store) };
@@ -57,7 +58,7 @@ describe("contextual callback handler", () => {
     expect(reply).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringContaining("Nothing was run") }));
   });
 
-  it.each(["ctxa:not valid!", "ctxa:missing-token", "other:token"])(
+  it.each(["not valid!", "missing-token", "other:token"])(
     "fails closed for missing or malformed payload %s",
     async (payload) => {
       const { handler, base, reply } = await fixture();
