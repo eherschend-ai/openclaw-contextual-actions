@@ -2,7 +2,7 @@ import type { OpenClawPluginToolContext } from "openclaw/plugin-sdk/plugin-entry
 import type { TrustedRoute } from "./contracts.js";
 
 export type ScheduledBinding = {
-  producer: { agentId: string; sessionKey: string };
+  producer: { agentId: string; cronJobId: string };
   route: TrustedRoute;
 };
 export type ScheduledBindings = Record<string, ScheduledBinding>;
@@ -44,7 +44,16 @@ export function resolveTrustedRoute(
   if (!routeKey) throw new Error("trusted Telegram route unavailable");
   const binding = bindings[routeKey];
   if (!binding) throw new Error("scheduled route binding is not configured");
-  if (text(context.agentId) !== binding.producer.agentId || text(context.sessionKey) !== binding.producer.sessionKey) {
+  const sessionKey = text(context.sessionKey);
+  const scheduledPrefix = `agent:${binding.producer.agentId}:cron:${binding.producer.cronJobId}:run:`;
+  const runId = sessionKey?.startsWith(scheduledPrefix)
+    ? sessionKey.slice(scheduledPrefix.length)
+    : undefined;
+  if (
+    text(context.agentId) !== binding.producer.agentId
+    || !runId
+    || runId.includes(":")
+  ) {
     throw new Error("scheduled route binding is not authorized for this producer");
   }
   return { ...binding.route };

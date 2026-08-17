@@ -8,7 +8,7 @@ Do not call another message send for the same card. The tool sends one body-plus
 
 ## Scheduled use
 
-The model may choose only a configured `routeKey`. The plugin compares the active host-supplied producer `agentId` and exact `sessionKey` with the configured binding before resolving account, conversation, topic, and authorized sender.
+The model may choose only a configured `routeKey`. The plugin compares the active host-supplied `agentId` and runtime session key against the configured cron job identity, including OpenClaw's per-run suffix, before resolving account, conversation, topic, and authorized sender.
 
 ## Mixed transactional presentations
 

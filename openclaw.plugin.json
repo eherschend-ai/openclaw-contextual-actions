@@ -18,10 +18,10 @@
             "producer": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["agentId", "sessionKey"],
+              "required": ["agentId", "cronJobId"],
               "properties": {
                 "agentId": { "type": "string", "minLength": 1 },
-                "sessionKey": { "type": "string", "minLength": 1 }
+                "cronJobId": { "type": "string", "minLength": 1 }
               }
             },
             "route": {

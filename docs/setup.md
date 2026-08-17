@@ -15,7 +15,7 @@ Scheduled producers require an explicit plugin config binding:
             "daily-summary": {
               "producer": {
                 "agentId": "summary-agent",
-                "sessionKey": "agent:summary-agent:cron:daily-summary"
+                "cronJobId": "daily-summary"
               },
               "route": {
                 "accountId": "default",
@@ -32,6 +32,6 @@ Scheduled producers require an explicit plugin config binding:
 }
 ```
 
-These values are examples, not live identifiers. Bind one route key to one exact producer and intended Telegram sender. Do not place route values in prompts or tool arguments.
+These values are examples, not live identifiers. Bind one route key to one exact agent and cron job plus the intended Telegram sender. OpenClaw supplies and the plugin validates the per-run session suffix. Do not place route values in prompts or tool arguments.
 
 Allowlist the optional `contextual_actions_prepare` tool only where contextual Telegram output is wanted. Restart the Gateway after install or config changes, then use runtime inspection before any Telegram canary.
