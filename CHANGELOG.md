@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 - Release candidate
+
+- Add optional flat scalar context to individual contextual actions.
+- Submit contextual taps as compact deterministic `OPENCLAW_CONTEXTUAL_ACTION_V1` reasoning input while preserving the exact legacy request for context-free actions.
+- Reject nested, non-finite, or larger-than-8-KiB contextual reasoning input.
+- Persist context on the existing private single-use action record without changing callbacks, routing, delivery, or presentation.
+
 ## 0.1.4 - Release candidate
 
 - Atomically consume an authorized contextual action before normal reasoning starts.

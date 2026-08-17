@@ -91,4 +91,9 @@ export default plugin;
 
 export { ActionStore } from "./action-store.js";
 export { appendContextualBlocks, renderContextualBlocks } from "./contracts.js";
-export type { ContextualActionInput, MessagePresentation, TrustedRoute } from "./contracts.js";
+export type {
+  ContextualActionContext,
+  ContextualActionInput,
+  MessagePresentation,
+  TrustedRoute,
+} from "./contracts.js";

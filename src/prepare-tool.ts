@@ -23,7 +23,7 @@ export function createPrepareTool(options: PrepareToolOptions) {
   return {
     name: "contextual_actions_prepare",
     label: "Prepare contextual Telegram actions",
-    description: "Send one complete standalone Telegram message with optional situation-specific follow-up actions. Each action tap returns its natural-language request through normal OpenClaw reasoning. Use zero actions when no honest useful follow-up exists. Do not supply routing identifiers or use this for transactions.",
+    description: "Send one complete standalone Telegram message with optional situation-specific follow-up actions. Each action tap returns its natural-language request through normal OpenClaw reasoning; optional flat scalar context is available only to that reasoning turn. Use zero actions when no honest useful follow-up exists. Do not supply routing identifiers or use this for transactions.",
     parameters: {
       type: "object",
       additionalProperties: false,
@@ -39,6 +39,12 @@ export function createPrepareTool(options: PrepareToolOptions) {
             properties: {
               label: { type: "string", minLength: 1, maxLength: 64 },
               request: { type: "string", minLength: 1, maxLength: 1200 },
+              context: {
+                type: "object",
+                additionalProperties: {
+                  type: ["string", "number", "boolean", "null"],
+                },
+              },
             },
           },
         },

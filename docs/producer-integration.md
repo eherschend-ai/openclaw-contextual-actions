@@ -2,7 +2,20 @@
 
 ## Model-facing use
 
-Give the tool one complete message and a flat list of useful actions. Labels and requests should come from the present situation, not a global catalog. Zero actions is valid. There is no plugin total-action cap; OpenClaw and Telegram remain free to enforce real provider limits and surface a clear send failure.
+Give the tool one complete message and a flat list of useful actions. Labels and requests should come from the present situation, not a global catalog. An action may include optional flat scalar `context` when its reasoning turn needs stable locators that should not be reconstructed from prose. Keep it minimal; it is data for normal reasoning, not authorization or a trusted claim. Zero actions is valid. There is no plugin total-action cap; OpenClaw and Telegram remain free to enforce real provider limits and surface a clear send failure.
+
+```json
+{
+  "message": "The comparison is ready.",
+  "actions": [{
+    "label": "Review source",
+    "request": "Review the exact source behind this comparison.",
+    "context": { "recordId": "comparison-123", "revision": 3 }
+  }]
+}
+```
+
+Context accepts only strings, finite numbers, booleans, and null. The final V1 reasoning input is deterministically encoded and limited to 8 KiB of UTF-8. Do not place routes, callback tokens, timestamps, tool instructions, or secrets in context.
 
 Do not call another message send for the same card. The tool sends one body-plus-presentation payload.
 

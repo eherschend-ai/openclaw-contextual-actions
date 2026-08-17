@@ -1,5 +1,5 @@
 import type { ActionStore } from "./action-store.js";
-import type { StoredAction } from "./contracts.js";
+import { contextualReasoningInput, type StoredAction } from "./contracts.js";
 
 type InteractiveContext = {
   accountId?: string;
@@ -70,6 +70,11 @@ export function createInteractiveHandler(store: ActionStore, _logger?: Logger) {
     }
     if (!action) return unavailable(context, true);
     if (!routeMatches(action, context)) return unavailable(context, false);
-    return { handled: true, submitText: action.request };
+    return {
+      handled: true,
+      submitText: action.context === undefined
+        ? action.request
+        : contextualReasoningInput(action.request, action.context),
+    };
   };
 }
