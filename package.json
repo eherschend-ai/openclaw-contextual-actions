@@ -1,6 +1,6 @@
 {
   "name": "openclaw-contextual-actions",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Portable, route-bound contextual Telegram actions for OpenClaw",
   "type": "module",
   "license": "MIT",
