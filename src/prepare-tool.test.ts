@@ -30,15 +30,24 @@ const input = {
 };
 
 describe("contextual_actions_prepare", () => {
-  it("sends one native payload containing body and typed presentation", async () => {
+  it("sends the exact body with native Telegram buttons outside fallback presentation", async () => {
     const { tool, send } = await makeTool("sent");
     const result = await tool.execute("call-1", input);
     expect(send).toHaveBeenCalledOnce();
     expect(send.mock.calls[0]?.[0].payloads).toHaveLength(1);
-    expect(send.mock.calls[0]?.[0].payloads[0]).toMatchObject({
+    expect(send.mock.calls[0]?.[0].payloads[0]).toEqual({
       text: input.message,
-      presentation: { blocks: [{ type: "buttons" }] },
+      channelData: {
+        telegram: {
+          buttons: [[{
+            text: "Explain",
+            callback_data: expect.stringMatching(/^ctxa:[A-Za-z0-9_-]{22}$/u),
+          }]],
+        },
+      },
     });
+    expect(send.mock.calls[0]?.[0].payloads[0]).not.toHaveProperty("presentation");
+    expect(send.mock.calls[0]?.[0].payloads[0].text).not.toContain("Explain");
     expect(result.details).toMatchObject({ ok: true, deliveryStatus: "sent", actionCount: 1 });
   });
 

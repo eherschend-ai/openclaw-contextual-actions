@@ -53,7 +53,17 @@ export function createPrepareTool(options: PrepareToolOptions) {
         for (const action of input.actions) records.push(await options.store.create({ ...action, route }));
         const contextualBlocks = renderContextualBlocks(records);
         const payload = contextualBlocks.length > 0
-          ? { text: input.message, presentation: { tone: "neutral", blocks: contextualBlocks } }
+          ? {
+              text: input.message,
+              channelData: {
+                telegram: {
+                  buttons: contextualBlocks.map((block) => block.buttons.map((button) => ({
+                    text: button.label,
+                    callback_data: button.action.value,
+                  }))),
+                },
+              },
+            }
           : { text: input.message };
         const delivery = await options.send({
           cfg: options.config,

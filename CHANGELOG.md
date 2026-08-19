@@ -2,6 +2,7 @@
 
 ## 0.1.4 - Release candidate
 
+- Keep native Telegram button labels out of the visible message body.
 - Atomically consume an authorized contextual action before normal reasoning starts.
 - Reject stale and concurrent callback replays without consuming wrong-route taps.
 - Accept OpenClaw's namespace-stripped callback payload contract.

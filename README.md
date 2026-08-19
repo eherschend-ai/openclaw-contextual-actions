@@ -10,7 +10,7 @@ For example, after explaining a deployment failure, the model could offer **Show
 - Trusted inbound route capture or an immutable configured scheduled binding.
 - 128-bit opaque callback tokens in private local storage.
 - Atomic single-use acceptance so stale or concurrent callback replays cannot repeat reasoning.
-- Typed `MessagePresentation` callback buttons, chunked two per row.
+- Native Telegram callback buttons, chunked two per row without repeating labels in fallback text.
 - One Telegram interactive namespace whose successful result is `{ submitText }`.
 
 OpenClaw still owns delivery, admission, reasoning, and post-success button clearing. This plugin owns contextual-token replay rejection. Domain plugins still own Send, Approve, Cancel, payment, deletion, and every other transaction.

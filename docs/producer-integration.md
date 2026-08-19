@@ -4,7 +4,7 @@
 
 Give the tool one complete message and a flat list of useful actions. Labels and requests should come from the present situation, not a global catalog. Zero actions is valid. There is no plugin total-action cap; OpenClaw and Telegram remain free to enforce real provider limits and surface a clear send failure.
 
-Do not call another message send for the same card. The tool sends one body-plus-presentation payload.
+Do not call another message send for the same card. The tool sends one body-plus-native-keyboard payload.
 
 ## Scheduled use
 
